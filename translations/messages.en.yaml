@@ -1,0 +1,5 @@
+telegram_oidc:
+    authorization_failed: 'Authorization failed.'
+    invalid_state: 'Invalid state parameter.'
+    authentication_failed: 'Authentication failed.'
+    authentication_failed_reason: 'Authentication failed: %error%'

@@ -1,0 +1,5 @@
+telegram_oidc:
+    authorization_failed: 'Помилка авторизації.'
+    invalid_state: 'Недійсний параметр стану авторизації.'
+    authentication_failed: 'Помилка автентифікації.'
+    authentication_failed_reason: 'Помилка автентифікації: %error%'
