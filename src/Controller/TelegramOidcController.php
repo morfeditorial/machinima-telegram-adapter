@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class TelegramOidcController extends AbstractController
 {
@@ -22,6 +23,7 @@ final class TelegramOidcController extends AbstractController
         private EventDispatcherInterface $eventDispatcher,
         private RequestStack $requestStack,
         private Security $security,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -46,7 +48,7 @@ final class TelegramOidcController extends AbstractController
         $state = $request->query->get('state');
 
         if (null === $code || null === $state) {
-            $this->addFlash('error', 'Authorization failed.');
+            $this->addFlash('error', $this->translator->trans('telegram_oidc.authorization_failed'));
 
             return $this->redirectToRoute('app_login');
         }
@@ -59,7 +61,7 @@ final class TelegramOidcController extends AbstractController
         $session->remove('telegram_oidc_code_verifier');
 
         if ($state !== $expectedState) {
-            $this->addFlash('error', 'Invalid state parameter.');
+            $this->addFlash('error', $this->translator->trans('telegram_oidc.invalid_state'));
 
             return $this->redirectToRoute('app_login');
         }
@@ -78,11 +80,13 @@ final class TelegramOidcController extends AbstractController
                 return $this->redirectToRoute('app_index');
             }
 
-            $this->addFlash('error', 'Authentication failed.');
+            $this->addFlash('error', $this->translator->trans('telegram_oidc.authentication_failed'));
 
             return $this->redirectToRoute('app_login');
         } catch (\Throwable $e) {
-            $this->addFlash('error', 'Authentication failed: ' . $e->getMessage());
+            $this->addFlash('error', $this->translator->trans('telegram_oidc.authentication_failed_reason', [
+                '%error%' => $e->getMessage(),
+            ]));
 
             return $this->redirectToRoute('app_login');
         }
