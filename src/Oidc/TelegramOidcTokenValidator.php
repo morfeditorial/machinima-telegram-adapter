@@ -27,8 +27,12 @@ final class TelegramOidcTokenValidator
         $signer = new Sha256();
 
         foreach ($jwks['keys'] as $jwk) {
+            if (($jwk['kty'] ?? '') !== 'RSA' || empty($jwk['n']) || empty($jwk['e'])) {
+                continue;
+            }
+
             $key = $this->jwkToKey($jwk);
-            $config = Configuration::forSymmetricSigner($signer, $key);
+            $config = Configuration::forAsymmetricSigner($signer, InMemory::plainText('unused'), $key);
 
             try {
                 $token = $config->parser()->parse($idToken);
@@ -45,7 +49,7 @@ final class TelegramOidcTokenValidator
                 new SignedWith($signer, $key),
             ];
 
-            if ($config->validation()->validate($token, ...$constraints)) {
+            if ($config->validator()->validate($token, ...$constraints)) {
                 $claims = $token->claims()->all();
 
                 return [
@@ -116,8 +120,9 @@ final class TelegramOidcTokenValidator
                     $value >>= 7;
                 }
                 $temp = array_reverse($temp);
+                $lastIndex = count($temp) - 1;
                 foreach ($temp as $j => $v) {
-                    if ($j > 0) {
+                    if ($j < $lastIndex) {
                         $v |= 0x80;
                     }
                     $bytes .= chr($v);

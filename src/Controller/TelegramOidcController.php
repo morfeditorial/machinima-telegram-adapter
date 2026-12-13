@@ -7,6 +7,7 @@ namespace Morfeditorial\MachinimaTelegramAdapter\Controller;
 use Morfeditorial\MachinimaCoreBundle\Event\UserAuthenticatedEvent;
 use Morfeditorial\MachinimaTelegramAdapter\Oidc\TelegramOidcProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -20,6 +21,7 @@ final class TelegramOidcController extends AbstractController
         private TelegramOidcProvider $provider,
         private EventDispatcherInterface $eventDispatcher,
         private RequestStack $requestStack,
+        private Security $security,
     ) {
     }
 
@@ -69,7 +71,10 @@ final class TelegramOidcController extends AbstractController
             $event = new UserAuthenticatedEvent($assertion);
             $this->eventDispatcher->dispatch($event);
 
-            if ($event->getUser()) {
+            $user = $event->getUser();
+            if ($user) {
+                $this->security->login($user, 'form_login', 'main');
+
                 return $this->redirectToRoute('app_index');
             }
 
