@@ -28,7 +28,7 @@ final class TelegramOidcController extends AbstractController
     {
         $state = bin2hex(random_bytes(32));
         $codeVerifier = bin2hex(random_bytes(32));
-        $codeChallenge = rtrim(base64_url_encode(hash('sha256', $codeVerifier, true)), '=');
+        $codeChallenge = rtrim(strtr(base64_encode(hash('sha256', $codeVerifier, true)), '+/', '-_'), '=');
 
         $session = $this->requestStack->getSession();
         $session->set('telegram_oidc_state', $state);
