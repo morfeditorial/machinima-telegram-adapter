@@ -1,5 +1,3 @@
-import { dismissSplashScreen } from './telegram-splash.js';
-
 /**
  * UI-hints module for the Telegram Mini App platform adapter.
  */
@@ -64,8 +62,6 @@ function loadTelegramSdk() {
 }
 
 export async function apply(ctx) {
-    dismissSplashScreen();
-
     let cachedParams = {};
     let cachedScheme = null;
     try {

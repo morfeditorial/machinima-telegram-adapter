@@ -1,5 +1,3 @@
-import { dismissSplashScreen } from './telegram-splash.js';
-
 /**
  * Bootstrap module for the Telegram Mini App platform adapter.
  */
@@ -23,8 +21,6 @@ function loadTelegramSdk() {
 }
 
 export async function detect() {
-    dismissSplashScreen();
-
     let tg;
     try {
         tg = await loadTelegramSdk();
