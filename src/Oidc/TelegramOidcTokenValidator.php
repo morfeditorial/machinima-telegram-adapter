@@ -8,14 +8,26 @@ use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Lcobucci\JWT\Validation\Constraint\IssuedBy;
+use Lcobucci\JWT\Validation\Constraint\PermissiveValidAt;
+use Lcobucci\JWT\Validation\Constraint\PermittedFor;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
+use Psr\Clock\ClockInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final class TelegramOidcTokenValidator
 {
+    private ClockInterface $clock;
+
     public function __construct(
         private HttpClientInterface $httpClient,
+        ?ClockInterface $clock = null,
     ) {
+        $this->clock = $clock ?? new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable();
+            }
+        };
     }
 
     /**
@@ -23,6 +35,11 @@ final class TelegramOidcTokenValidator
      */
     public function validate(string $idToken, int $clientId): array
     {
+        if ($clientId <= 0) {
+            throw new \InvalidArgumentException('Invalid Telegram client ID.');
+        }
+
+        $audience = (string) $clientId;
         $jwks = $this->fetchJwks();
         $signer = new Sha256();
 
@@ -47,7 +64,12 @@ final class TelegramOidcTokenValidator
             $constraints = [
                 new IssuedBy('https://oauth.telegram.org'),
                 new SignedWith($signer, $key),
+                new PermissiveValidAt($this->clock, new \DateInterval('PT30S')),
             ];
+
+            if ('' !== $audience) {
+                $constraints[] = new PermittedFor($audience);
+            }
 
             if ($config->validator()->validate($token, ...$constraints)) {
                 $claims = $token->claims()->all();
